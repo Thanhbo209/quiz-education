@@ -21,6 +21,10 @@ export interface IQuiz extends Document {
   questions: IQuestion[];
   createdBy: mongoose.Types.ObjectId;
   isPublished: boolean;
+  // ── Cài đặt nâng cao ──────────────────────────────────────────────────────
+  maxAttempts: number; // 0 = không giới hạn
+  showAnswerAfter: boolean; // hiện đáp án đúng/sai sau khi nộp
+  lockAnswers: boolean; // không cho đổi đáp án đã chọn
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,6 +53,10 @@ const QuizSchema = new Schema<IQuiz>(
     questions: { type: [QuestionSchema], default: [] },
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     isPublished: { type: Boolean, default: false },
+    // ── Cài đặt nâng cao ────────────────────────────────────────────────────
+    maxAttempts: { type: Number, default: 0, min: 0 },
+    showAnswerAfter: { type: Boolean, default: true },
+    lockAnswers: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

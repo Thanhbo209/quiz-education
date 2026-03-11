@@ -148,11 +148,13 @@ const navByRole: Record<UserRole, NavItem[]> = {
   teacher: [
     { label: "Dashboard", to: "/teacher/dashboard", icon: icons.home },
     { label: "Tạo Quiz", to: "/teacher/quizzes", icon: icons.quiz },
+    { label: "Tạo Lớp Học", to: "/teacher/classrooms", icon: icons.quiz },
     { label: "Kết quả", to: "/teacher/results", icon: icons.result },
     { label: "Thống kê", to: "/teacher/stats", icon: icons.chart },
   ],
   student: [
     { label: "Dashboard", to: "/student/dashboard", icon: icons.home },
+    { label: "Lớp Học", to: "/student/classrooms", icon: icons.quiz },
     { label: "Làm Quiz", to: "/student/quizzes", icon: icons.quiz },
     { label: "Kết quả", to: "/student/results", icon: icons.result },
   ],

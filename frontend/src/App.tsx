@@ -9,24 +9,20 @@ import {
   ProtectedRoute,
   RoleRoute,
 } from "./context/ProtectedRoute";
-import {
-  AdminDashboard,
-  StudentDashboard,
-  TeacherDashboard,
-} from "./components/Dashboard";
+import { AdminDashboard, TeacherDashboard } from "./components/Dashboard";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import TeacherQuizzesPage from "./pages/teacher/TeacherQuizzesPage";
 import QuizFormPage from "./components/teacher/QuizFormPage";
 import StudentQuizzesPage from "./pages/student/StudentQuizzesPage";
-
-// ── Placeholder pages ─────────────────────────────────────────────────────────
-const PlaceholderPage = ({ title }: { title: string }) => (
-  <div className="p-6">
-    <div className="bg-card border border-border rounded-xl p-8 text-center">
-      <p className="text-muted-foreground text-sm">{title} — Coming soon</p>
-    </div>
-  </div>
-);
+import StudentQuizPage from "./pages/student/StudentQuizPage";
+import AdminQuizzesPage from "./pages/admin/AdminQuizzesPage";
+import AdminStatsPage from "./pages/admin/AdminStatsPage";
+import TeacherResultsPage from "./pages/teacher/TeacherResultsPage";
+import TeacherStatsPage from "./pages/teacher/TeacherStatsPage";
+import StudentResultsPage from "./pages/student/StudentResultsPage";
+import TeacherClassroomsPage from "./pages/teacher/TeacherClassroomsPage";
+import StudentClassroomsPage from "./pages/student/StudentClassroomsPage";
+import { StudentDashboard } from "./components/student/StudentDashboard";
 
 const NotFound = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
@@ -66,14 +62,8 @@ export default function App() {
               <Route element={<DashboardLayout />}>
                 <Route path="admin/dashboard" element={<AdminDashboard />} />
                 <Route path="admin/users" element={<AdminUsersPage />} />
-                <Route
-                  path="admin/quizzes"
-                  element={<PlaceholderPage title="Quản lý Quiz" />}
-                />
-                <Route
-                  path="admin/stats"
-                  element={<PlaceholderPage title="Thống kê" />}
-                />
+                <Route path="admin/quizzes" element={<AdminQuizzesPage />} />
+                <Route path="admin/stats" element={<AdminStatsPage />} />
               </Route>
             </Route>
           </Route>
@@ -91,6 +81,10 @@ export default function App() {
                   element={<TeacherQuizzesPage />}
                 />
                 <Route
+                  path="teacher/classrooms"
+                  element={<TeacherClassroomsPage />}
+                />
+                <Route
                   path="teacher/quizzes/create"
                   element={<QuizFormPage />}
                 />
@@ -100,12 +94,9 @@ export default function App() {
                 />
                 <Route
                   path="teacher/results"
-                  element={<PlaceholderPage title="Kết quả học sinh" />}
+                  element={<TeacherResultsPage />}
                 />
-                <Route
-                  path="teacher/stats"
-                  element={<PlaceholderPage title="Thống kê lớp" />}
-                />
+                <Route path="teacher/stats" element={<TeacherStatsPage />} />
               </Route>
             </Route>
           </Route>
@@ -123,8 +114,16 @@ export default function App() {
                   element={<StudentQuizzesPage />}
                 />
                 <Route
+                  path="student/classrooms"
+                  element={<StudentClassroomsPage />}
+                />
+                <Route
+                  path="student/quizzes/:id"
+                  element={<StudentQuizPage />}
+                />
+                <Route
                   path="student/results"
-                  element={<PlaceholderPage title="Kết quả của tôi" />}
+                  element={<StudentResultsPage />}
                 />
               </Route>
             </Route>
