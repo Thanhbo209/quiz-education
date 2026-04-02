@@ -23,6 +23,7 @@ import StudentResultsPage from "./pages/student/StudentResultsPage";
 import TeacherClassroomsPage from "./pages/teacher/TeacherClassroomsPage";
 import StudentClassroomsPage from "./pages/student/StudentClassroomsPage";
 import { StudentDashboard } from "./components/student/StudentDashboard";
+import RegisterPage from "./pages/Register";
 
 const NotFound = () => (
   <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-3">
@@ -54,6 +55,7 @@ export default function App() {
           {/* Guest only */}
           <Route element={<GuestRoute />}>
             <Route path="login" element={<LoginPage />} />
+            <Route path="register" element={<RegisterPage />} />
           </Route>
 
           {/* ── Admin ── */}

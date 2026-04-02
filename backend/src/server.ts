@@ -1,6 +1,8 @@
 import dotenv from "dotenv";
 dotenv.config();
-
+import dns from "dns";
+dns.setServers(["1.1.1.1", "8.8.8.8"]);
+dns.setDefaultResultOrder("ipv4first");
 import express from "express";
 import cors from "cors";
 import database from "./config/database";
@@ -12,7 +14,7 @@ import classroomRoutes from "./routes/classroom.routes";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-
+dns.setDefaultResultOrder("ipv4first");
 app.use(
   cors({
     origin: "http://localhost:5173",

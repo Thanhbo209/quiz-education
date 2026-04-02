@@ -1,5 +1,13 @@
 // src/pages/student/StudentResultsPage.tsx
 import { useState, useEffect, useCallback } from "react";
+import {
+  ChevronDown,
+  Clock,
+  CheckCircle,
+  XCircle,
+  MinusCircle,
+  Loader2,
+} from "lucide-react";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -11,6 +19,16 @@ interface QuizRef {
   duration: number;
 }
 
+interface AnswerDetail {
+  questionId: string;
+  questionText: string;
+  choiceIndex: number; // -1 = bỏ qua
+  choiceText: string;
+  isCorrect: boolean;
+  correctChoiceIndex: number;
+  correctChoiceText: string;
+}
+
 export interface MyResult {
   _id: string;
   quizId: QuizRef;
@@ -19,6 +37,7 @@ export interface MyResult {
   percent: number;
   timeTaken: number;
   createdAt: string;
+  answers: AnswerDetail[];
 }
 
 interface ResultsResponse {
@@ -39,14 +58,12 @@ const getToken = (): string => {
   }
 };
 
-const authHeader = (): Record<string, string> => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${getToken()}`,
-});
-
 async function fetchMyResults(page: number): Promise<ResultsResponse> {
   const res = await fetch(`/api/submissions/my-results?page=${page}`, {
-    headers: authHeader(),
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${getToken()}`,
+    },
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message ?? "Lỗi tải kết quả");
@@ -96,14 +113,12 @@ export default function StudentResultsPage() {
     load();
   }, [load]);
 
-  // Summary — tính trên toàn bộ page hiện tại
   const avg = results.length
     ? Math.round(results.reduce((a, r) => a + r.percent, 0) / results.length)
     : 0;
   const best = results.length ? Math.max(...results.map((r) => r.percent)) : 0;
   const passed = results.filter((r) => r.percent >= 50).length;
 
-  // ─────────────────────────────────────────────────────────────────────────
   return (
     <div className="p-6 space-y-5">
       {/* Header */}
@@ -135,7 +150,9 @@ export default function StudentResultsPage() {
 
       {/* Content */}
       {loading ? (
-        <Spinner />
+        <div className="flex items-center justify-center h-48">
+          <Loader2 className="w-5 h-5 animate-spin text-primary" />
+        </div>
       ) : results.length === 0 ? (
         <Empty />
       ) : (
@@ -178,7 +195,7 @@ export default function StudentResultsPage() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ResultRow — accordion item
+// ResultRow
 // ─────────────────────────────────────────────────────────────────────────────
 function ResultRow({
   result,
@@ -196,7 +213,10 @@ function ResultRow({
   const scoreCls = passed
     ? "bg-primary/15 text-primary"
     : "bg-destructive/15 text-destructive";
-  const barCls = passed ? "bg-primary" : "bg-destructive";
+
+  const wrong =
+    result.answers?.filter((a) => !a.isCorrect && a.choiceIndex !== -1) ?? [];
+  const skipped = result.answers?.filter((a) => a.choiceIndex === -1) ?? [];
 
   return (
     <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -205,14 +225,12 @@ function ResultRow({
         onClick={onToggle}
         className="w-full flex items-center gap-4 px-4 py-3.5 hover:bg-muted/30 transition-colors text-left"
       >
-        {/* Score circle */}
         <div
           className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${scoreCls}`}
         >
           {result.percent}%
         </div>
 
-        {/* Quiz info */}
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-foreground truncate">
             {quiz.title}
@@ -232,37 +250,32 @@ function ResultRow({
           </div>
         </div>
 
-        {/* Meta right */}
+        {/* Meta + wrong count badge */}
         <div className="text-right shrink-0 space-y-0.5 hidden sm:block">
           <p className="text-xs font-semibold text-foreground">
             {result.score}/{result.total} câu
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {fmtTime(result.timeTaken)}
-          </p>
+          {wrong.length > 0 ? (
+            <p className="text-[10px] text-destructive font-medium">
+              {wrong.length} câu sai
+            </p>
+          ) : (
+            <p className="text-[10px] text-muted-foreground">
+              {fmtTime(result.timeTaken)}
+            </p>
+          )}
         </div>
 
-        {/* Chevron */}
-        <svg
+        <ChevronDown
           className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={2}
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19.5 8.25l-7.5 7.5-7.5-7.5"
-          />
-        </svg>
+        />
       </button>
 
-      {/* Expanded detail */}
+      {/* Expanded */}
       {isOpen && (
-        <div className="border-t border-border px-4 py-4 bg-muted/20 space-y-3">
-          {/* Stats grid */}
-          <div className="grid grid-cols-4 gap-3 text-center">
+        <div className="border-t border-border bg-muted/20">
+          {/* Stats */}
+          <div className="grid grid-cols-4 gap-3 text-center px-4 pt-4 pb-3">
             <MiniStat label="Đúng" value={result.score} color="text-primary" />
             <MiniStat
               label="Sai"
@@ -282,7 +295,7 @@ function ResultRow({
           </div>
 
           {/* Progress bar */}
-          <div>
+          <div className="px-4 pb-3">
             <div className="flex items-center justify-between mb-1">
               <span className="text-[10px] text-muted-foreground">
                 Tỉ lệ đúng
@@ -295,19 +308,59 @@ function ResultRow({
             </div>
             <div className="h-2 rounded-full bg-muted overflow-hidden">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${barCls}`}
+                className={`h-full rounded-full transition-all duration-500 ${passed ? "bg-primary" : "bg-destructive"}`}
                 style={{ width: `${result.percent}%` }}
               />
             </div>
           </div>
 
-          {/* Duration info */}
-          <div className="flex items-center gap-3 text-[10px] text-muted-foreground">
-            <span className="flex items-center gap-1">
-              <ClockIcon />
-              {quiz.duration} phút quy định · làm {fmtTime(result.timeTaken)}
-            </span>
+          {/* Duration */}
+          <div className="flex items-center gap-1.5 px-4 pb-4 text-[10px] text-muted-foreground">
+            <Clock className="w-3 h-3" />
+            {quiz.duration} phút quy định · làm {fmtTime(result.timeTaken)}
           </div>
+
+          {/* ── Câu sai ── */}
+          {wrong.length > 0 && (
+            <div className="px-4 pb-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                <XCircle className="w-3.5 h-3.5" />
+                {wrong.length} câu trả lời sai
+              </div>
+              {wrong.map((a) => (
+                <WrongAnswerCard
+                  key={String(a.questionId)}
+                  answer={a}
+                  index={result.answers.indexOf(a)}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* ── Câu bỏ qua ── */}
+          {skipped.length > 0 && (
+            <div className="px-4 pb-3 space-y-2">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                <MinusCircle className="w-3.5 h-3.5" />
+                {skipped.length} câu bỏ qua
+              </div>
+              {skipped.map((a) => (
+                <SkippedCard
+                  key={String(a.questionId)}
+                  answer={a}
+                  index={result.answers.indexOf(a)}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* ── Perfect ── */}
+          {wrong.length === 0 && skipped.length === 0 && (
+            <div className="flex items-center gap-2 px-4 pb-4 text-primary text-xs font-medium">
+              <CheckCircle className="w-4 h-4" />
+              Tất cả câu trả lời đều chính xác!
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -315,7 +368,84 @@ function ResultRow({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Shared atoms
+// WrongAnswerCard
+// ─────────────────────────────────────────────────────────────────────────────
+function WrongAnswerCard({
+  answer,
+  index,
+}: {
+  answer: AnswerDetail;
+  index: number;
+}) {
+  return (
+    <div className="rounded-lg border border-destructive/20 bg-destructive/5 px-3 py-2.5 space-y-1.5">
+      {/* Câu hỏi */}
+      <p className="text-xs text-foreground font-medium leading-snug">
+        <span className="text-muted-foreground font-normal mr-1">
+          Câu {index + 1}.
+        </span>
+        {answer.questionText || "(Không có nội dung câu hỏi)"}
+      </p>
+      {/* Bạn chọn */}
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[10px] font-semibold text-destructive/80 shrink-0">
+          Bạn chọn:
+        </span>
+        <span className="text-[10px] text-destructive line-through leading-snug">
+          {answer.choiceText
+            ? answer.choiceText
+            : `Đáp án ${String.fromCharCode(65 + answer.choiceIndex)}`}
+        </span>
+      </div>
+      {/* Đáp án đúng */}
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[10px] font-semibold text-primary/80 shrink-0">
+          Đáp án đúng:
+        </span>
+        <span className="text-[10px] text-primary font-medium leading-snug">
+          {answer.correctChoiceText
+            ? answer.correctChoiceText
+            : `Đáp án ${String.fromCharCode(65 + answer.correctChoiceIndex)}`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SkippedCard
+// ─────────────────────────────────────────────────────────────────────────────
+function SkippedCard({
+  answer,
+  index,
+}: {
+  answer: AnswerDetail;
+  index: number;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-muted/30 px-3 py-2.5 space-y-1.5">
+      <p className="text-xs text-foreground font-medium leading-snug">
+        <span className="text-muted-foreground font-normal mr-1">
+          Câu {index + 1}.
+        </span>
+        {answer.questionText || "(Không có nội dung câu hỏi)"}
+      </p>
+      <div className="flex items-baseline gap-1.5">
+        <span className="text-[10px] font-semibold text-primary/80 shrink-0">
+          Đáp án đúng:
+        </span>
+        <span className="text-[10px] text-primary font-medium leading-snug">
+          {answer.correctChoiceText
+            ? answer.correctChoiceText
+            : `Đáp án ${String.fromCharCode(65 + answer.correctChoiceIndex)}`}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Atoms
 // ─────────────────────────────────────────────────────────────────────────────
 const SummaryCard = ({
   label,
@@ -365,30 +495,6 @@ const PageBtn = ({
   </button>
 );
 
-const Spinner = () => (
-  <div className="flex items-center justify-center h-48">
-    <svg
-      className="w-5 h-5 animate-spin text-primary"
-      fill="none"
-      viewBox="0 0 24 24"
-    >
-      <circle
-        className="opacity-25"
-        cx="12"
-        cy="12"
-        r="10"
-        stroke="currentColor"
-        strokeWidth="4"
-      />
-      <path
-        className="opacity-75"
-        fill="currentColor"
-        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
-      />
-    </svg>
-  </div>
-);
-
 const Empty = () => (
   <div className="flex flex-col items-center justify-center py-16 text-center bg-card border border-border rounded-xl">
     <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
@@ -409,20 +515,4 @@ const Empty = () => (
     <p className="text-sm font-medium text-foreground">Chưa có kết quả nào</p>
     <p className="text-xs text-muted-foreground mt-1">Hãy làm thử một quiz!</p>
   </div>
-);
-
-const ClockIcon = () => (
-  <svg
-    className="w-3 h-3"
-    fill="none"
-    viewBox="0 0 24 24"
-    strokeWidth={2}
-    stroke="currentColor"
-  >
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"
-    />
-  </svg>
 );

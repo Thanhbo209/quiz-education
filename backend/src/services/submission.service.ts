@@ -49,21 +49,66 @@ export const submissionService = {
   async getMyResults(studentId: string, page = 1, limit = 10) {
     const [results, total] = await Promise.all([
       Submission.find({ studentId })
-        .populate("quizId", "title subject duration")
+        .populate({
+          path: "quizId",
+          select: "title subject duration questions",
+          // questions.choices chỉ lấy text, KHÔNG lấy isCorrect
+          // (isCorrect đã lưu trong submission.answers[].isCorrect)
+        })
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit),
       Submission.countDocuments({ studentId }),
     ]);
+
+    // Ẩn isCorrect khỏi choices trước khi trả về
+    // (không cần vì student đã biết kết quả từ answers[].isCorrect)
+    // Nhưng cần map để trả về cấu trúc gọn
+    const mapped = results.map((sub) => {
+      const quiz = sub.quizId as any;
+      const questions = quiz?.questions ?? [];
+
+      return {
+        _id: sub._id,
+        score: sub.score,
+        total: sub.total,
+        percent: sub.percent,
+        timeTaken: sub.timeTaken,
+        createdAt: sub.createdAt,
+        quizId: {
+          _id: quiz?._id,
+          title: quiz?.title,
+          subject: quiz?.subject,
+          duration: quiz?.duration,
+        },
+        // answers kèm text câu hỏi + text đáp án đã chọn + đáp án đúng
+        answers: sub.answers.map((ans) => {
+          const q = questions.find(
+            (qq: any) => String(qq._id) === String(ans.questionId),
+          );
+          const correctIdx =
+            q?.choices?.findIndex((c: any) => c.isCorrect) ?? -1;
+          return {
+            questionId: ans.questionId,
+            questionText: q?.text ?? "",
+            choiceIndex: ans.choiceIndex,
+            choiceText: q?.choices?.[ans.choiceIndex]?.text ?? "",
+            isCorrect: ans.isCorrect,
+            correctChoiceIndex: correctIdx,
+            correctChoiceText: q?.choices?.[correctIdx]?.text ?? "",
+          };
+        }),
+      };
+    });
+
     return {
-      results,
+      results: mapped,
       total,
       page,
       limit,
       totalPages: Math.ceil(total / limit),
     };
   },
-
   // ── Lấy kết quả theo quiz (teacher xem) ───────────────────────────────────
   async getByQuiz(quizId: string, page = 1, limit = 20) {
     const [results, total] = await Promise.all([

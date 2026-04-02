@@ -148,7 +148,7 @@ export default function LoginPage() {
             {["Teacher", "Student"].map((r) => (
               <span
                 key={r}
-                className="px-3 py-1 rounded-full text-xs font-medium uppercase tracking-widest border border-border text-muted bg-white/[0.08]"
+                className="px-3 py-1 rounded-full text-xs font-medium uppercase tracking-widest border border-border text-muted bg-white/8"
               >
                 {r}
               </span>
@@ -361,7 +361,10 @@ export default function LoginPage() {
 
           <p className="text-center text-xs text-muted-foreground mt-6">
             Chưa có tài khoản?{" "}
-            <a href="#" className="text-primary font-medium hover:underline">
+            <a
+              href="/register"
+              className="text-primary font-medium hover:underline"
+            >
               Đăng ký ngay
             </a>
           </p>
